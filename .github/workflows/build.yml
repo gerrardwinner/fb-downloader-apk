@@ -1,4 +1,4 @@
-name: Build Facebook Downloader APK
+name: Build Standalone FB Downloader APK
 
 on:
   push:
@@ -18,14 +18,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate FB Downloader Android Project
+      - name: Generate Standalone Project
         run: |
           python3 - << 'EOF'
           import os
           import textwrap
 
           def write_file(path, content):
-              full_path = os.path.join("FBDownloader", path)
+              full_path = os.path.join("StandaloneFB", path)
               os.makedirs(os.path.dirname(full_path), exist_ok=True)
               clean_content = textwrap.dedent(content).lstrip() + "\n"
               with open(full_path, "w", encoding="utf-8") as f:
@@ -44,9 +44,10 @@ jobs:
                   repositories {
                       google()
                       mavenCentral()
+                      maven { url 'https://jitpack.io' }
                   }
               }
-              rootProject.name = "FBDownloader"
+              rootProject.name = "StandaloneFB"
               include ':app'
           """)
 
@@ -68,11 +69,11 @@ jobs:
               }
 
               android {
-                  namespace 'com.example.fbdownloader'
+                  namespace 'com.example.standalonefb'
                   compileSdk 34
 
                   defaultConfig {
-                      applicationId "com.example.fbdownloader"
+                      applicationId "com.example.standalonefb"
                       minSdk 24
                       targetSdk 34
                       versionCode 1
@@ -108,7 +109,7 @@ jobs:
 
                   <application
                       android:allowBackup="true"
-                      android:label="FB Downloader"
+                      android:label="My FB Downloader"
                       android:usesCleartextTraffic="true"
                       android:icon="@android:drawable/ic_menu_save"
                       android:roundIcon="@android:drawable/ic_menu_save"
@@ -128,128 +129,162 @@ jobs:
               </manifest>
           """)
 
-          write_file("app/src/main/res/layout/activity_main.xml", r"""
-              <?xml version="1.0" encoding="utf-8"?>
-              <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                  android:layout_width="match_parent"
-                  android:layout_height="match_parent"
-                  android:orientation="vertical"
-                  android:background="#F0F2F5"
-                  android:padding="20dp"
-                  android:gravity="center_horizontal">
+          write_file("app/src/main/assets/index.html", r"""
+              <!DOCTYPE html>
+              <html lang="th">
+              <head>
+                  <meta charset="UTF-8">
+                  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                  <title>Standalone FB Downloader</title>
+                  <style>
+                      body { font-family: sans-serif; background: #f0f2f5; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; height: 100vh; box-sizing: border-box; }
+                      .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+                      h2 { color: #1877f2; margin-bottom: 20px; font-size: 20px; }
+                      input { width: 100%; padding: 12px; border: 1px solid #ccd0d5; border-radius: 8px; margin-bottom: 15px; font-size: 14px; box-sizing: border-box; outline: none; }
+                      button { background: #1877f2; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold; width: 100%; }
+                      button:hover { background: #166fe5; }
+                      #result { margin-top: 20px; text-align: left; word-break: break-all; font-size: 14px; }
+                      .dl-btn { display: block; background: #42b72a; color: white; text-align: center; padding: 10px; margin-top: 10px; text-decoration: none; border-radius: 6px; font-weight: bold; }
+                  </style>
+              </head>
+              <body>
+                  <div class="card">
+                      <h2>My Standalone Downloader</h2>
+                      <input type="text" id="url" placeholder="วางลิงก์วิดีโอ Facebook ที่นี่...">
+                      <button onclick="processVideo()">ดึงลิงก์วิดีโอ</button>
+                      <div id="result"></div>
+                  </div>
 
-                  <TextView
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="📥 Facebook Downloader"
-                      android:textSize="22sp"
-                      android:textStyle="bold"
-                      android:textColor="#1877F2"
-                      android:layout_marginTop="40dp"
-                      android:layout_marginBottom="24dp" />
+                  <script>
+                      function processVideo() {
+                          const url = document.getElementById('url').value.trim();
+                          const resDiv = document.getElementById('result');
+                          if (!url) {
+                              alert('กรุณาวางลิงก์ก่อนครับ');
+                              return;
+                          }
+                          resDiv.innerHTML = '<p style="color: #65676b; text-align: center;">กำลังประมวลผลระบบภายใน...</p>';
+                          
+                          // เรียกใช้งาน Native Bridge ไปยังตัวระบบ Standalone ภายในแอป
+                          if (window.AndroidBridge) {
+                              window.AndroidBridge.extractVideo(url);
+                          } else {
+                              resDiv.innerHTML = '<p style="color:red;">ไม่พบระบบเชื่อมต่อภายในแอป</p>';
+                          }
+                      }
 
-                  <EditText
-                      android:id="@+id/et_url"
-                      android:layout_width="match_parent"
-                      android:layout_height="50dp"
-                      android:hint="วางลิงก์วิดีโอ Facebook ที่นี่..."
-                      android:inputType="textUri"
-                      android:background="@android:drawable/editbox_background_normal"
-                      android:padding="12dp"
-                      android:textSize="14sp"
-                      android:layout_marginBottom="16dp" />
-
-                  <Button
-                      android:id="@+id/btn_download"
-                      android:layout_width="match_parent"
-                      android:layout_height="50dp"
-                      android:text="เปิดหน้าดาวน์โหลด"
-                      android:textSize="16sp"
-                      android:textStyle="bold"
-                      android:backgroundTint="#1877F2"
-                      android:textColor="#FFFFFF" />
-
-                  <WebView
-                      android:id="@+id/webview"
-                      android:layout_width="match_parent"
-                      android:layout_height="0dp"
-                      android:layout_weight="1"
-                      android:layout_marginTop="20dp"
-                      android:visibility="gone" />
-
-              </LinearLayout>
+                      function showResult(title, downloadUrl) {
+                          const resDiv = document.getElementById('result');
+                          if (!downloadUrl) {
+                              resDiv.innerHTML = `<p style="color:red;">${title}</p>`;
+                              return;
+                          }
+                          resDiv.innerHTML = `
+                              <b style="color: #050505;">${title}</b>
+                              <a class="dl-btn" href="${downloadUrl}" target="_blank">ดาวน์โหลดวิดีโอ</a>
+                          `;
+                      }
+                  </script>
+              </body>
+              </html>
           """)
 
-          write_file("app/src/main/java/com/example/fbdownloader/MainActivity.java", r"""
-              package com.example.fbdownloader;
+          write_file("app/src/main/java/com/example/standalonefb/MainActivity.java", r"""
+              package com.example.standalonefb;
 
+              import android.annotation.SuppressLint;
+              import android.content.Intent;
+              import android.net.Uri;
               import android.os.Bundle;
-              import android.view.View;
-              import android.webkit.DownloadListener;
+              import android.os.Handler;
+              import android.os.Looper;
+              import android.webkit.JavascriptInterface;
               import android.webkit.WebSettings;
               import android.webkit.WebView;
               import android.webkit.WebViewClient;
-              import android.widget.Button;
-              import android.widget.EditText;
-              import android.widget.Toast;
               import androidx.appcompat.app.AppCompatActivity;
-              import java.net.URLEncoder;
+
+              import java.io.BufferedReader;
+              import java.io.InputStreamReader;
+              import java.net.HttpURLConnection;
+              import java.net.URL;
+              import java.util.regex.Matcher;
+              import java.util.regex.Pattern;
 
               public class MainActivity extends AppCompatActivity {
-                  private EditText etUrl;
-                  private Button btnDownload;
                   private WebView webView;
+                  private final Handler handler = new Handler(Looper.getMainLooper());
 
+                  @SuppressLint("SetJavaScriptEnabled")
                   @Override
                   protected void onCreate(Bundle savedInstanceState) {
                       super.onCreate(savedInstanceState);
                       setContentView(R.layout.activity_main);
 
-                      etUrl = findViewById(R.id.et_url);
-                      btnDownload = findViewById(R.id.btn_download);
                       webView = findViewById(R.id.webview);
-
                       WebSettings settings = webView.getSettings();
                       settings.setJavaScriptEnabled(true);
                       settings.setDomStorageEnabled(true);
-                      settings.setLoadsImagesAutomatically(true);
 
                       webView.setWebViewClient(new WebViewClient());
-                      webView.setDownloadListener(new DownloadListener() {
-                          @Override
-                          public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
-                              // เปิดลิงก์ดาวน์โหลดตรงผ่านระบบจัดการดาวน์โหลดของเครื่อง
-                              android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW);
-                              i.setData(android.net.Uri.parse(url));
-                              startActivity(i);
-                          }
-                      });
+                      webView.addJavascriptInterface(new WebAppInterface(), "AndroidBridge");
 
-                      btnDownload.setOnClickListener(v -> {
-                          String url = etUrl.getText().toString().trim();
-                          if (url.isEmpty()) {
-                              Toast.makeText(this, "กรุณาวางลิงก์วิดีโอก่อนครับ", Toast.LENGTH_SHORT).show();
-                              return;
-                          }
+                      // โหลดหน้า UI จาก Assets ภายในแอป ( Stand-alone 100% )
+                      webView.loadUrl("file:///android_asset/index.html");
+                  }
 
-                          try {
-                              String encodedUrl = URLEncoder.encode(url, "UTF-8");
-                              String targetUrl = "https://fdown.net/download.php?url=" + encodedUrl;
-                              
-                              webView.setVisibility(View.VISIBLE);
-                              webView.loadUrl(targetUrl);
-                          } catch (Exception e) {
-                              Toast.makeText(this, "เกิดข้อผิดพลาดในการเข้ารหัสลิงก์", Toast.LENGTH_SHORT).show();
-                          }
-                      });
+                  public class WebAppInterface {
+                      @JavascriptInterface
+                      public void extractVideo(String fbUrl) {
+                          new Thread(() -> {
+                              try {
+                                  // ระบบ Stand-alone ภายในตัวแอป (ดึงหน้าเว็บและแกะลิงก์ตรงด้วยโค้ดภายใน)
+                                  URL url = new URL(fbUrl);
+                                  HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                                  conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+                                  conn.setConnectTimeout(10000);
+                                  conn.setReadTimeout(10000);
+
+                                  BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                                  StringBuilder html = new StringBuilder();
+                                  String line;
+                                  while ((line = reader.readLine()) != null) {
+                                      html.append(line);
+                                  }
+                                  reader.close();
+
+                                  String htmlContent = html.toString();
+                                  
+                                  // แกะหาลิงก์วิดีโอ .mp4 ภายในหน้าเว็บ Facebook พื้นฐาน
+                                  Pattern pattern = Pattern.compile("\"playable_url\":\"([^\"]+)\"");
+                                  Matcher matcher = pattern.matcher(htmlContent);
+                                  String videoUrl = null;
+                                  if (matcher.find()) {
+                                      videoUrl = matcher.group(1).replace("\\/", "/");
+                                  }
+
+                                  final String finalVideoUrl = videoUrl;
+                                  handler.post(() -> {
+                                      if (finalVideoUrl != null && !finalVideoUrl.isEmpty()) {
+                                          webView.evaluateJavascript("showResult('ตรวจพบวิดีโอสำเร็จ', '" + finalVideoUrl + "');", null);
+                                      } else {
+                                          webView.evaluateJavascript("showResult('ไม่พบลิงก์วิดีโอโดยตรง (ลองใช้ลิงก์ที่เป็นแบบสาธารณะ)', '');", null);
+                                      }
+                                  });
+
+                              } catch (Exception e) {
+                                  handler.post(() -> {
+                                      webView.evaluateJavascript("showResult('เกิดข้อผิดพลาด: " + e.getMessage().replace("'", "") + "', '');", null);
+                                  });
+                              }
+                          }).start();
+                      }
                   }
 
                   @Override
                   public void onBackPressed() {
-                      if (webView.getVisibility() == View.VISIBLE && webView.canGoBack()) {
+                      if (webView.canGoBack()) {
                           webView.goBack();
-                      } else if (webView.getVisibility() == View.VISIBLE) {
-                          webView.setVisibility(View.GONE);
                       } else {
                           super.onBackPressed();
                       }
@@ -257,7 +292,22 @@ jobs:
               }
           """)
 
-          print("FB Downloader project generated successfully!")
+          write_file("app/src/main/res/layout/activity_main.xml", r"""
+              <?xml version="1.0" encoding="utf-8"?>
+              <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:orientation="vertical">
+
+                  <WebView
+                      android:id="@+id/webview"
+                      android:layout_width="match_parent"
+                      android:layout_height="match_parent" />
+
+              </LinearLayout>
+          """)
+
+          print("Standalone project generated successfully!")
           EOF
 
       - name: Set up Gradle 8.4
@@ -266,12 +316,12 @@ jobs:
           gradle-version: '8.4'
 
       - name: Build Debug APK
-        working-directory: ./FBDownloader
+        working-directory: ./StandaloneFB
         run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FBDownloader-APK
-          path: FBDownloader/app/build/outputs/apk/debug/app-debug.apk
+          name: StandaloneFB-APK
+          path: StandaloneFB/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
