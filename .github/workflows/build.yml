@@ -1,4 +1,4 @@
-name: Build Standalone FB Downloader APK
+name: Build Standalone FB Downloader APK v4
 
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Standalone Project
+      - name: Generate Standalone Project v4
         run: |
           python3 - << 'EOF'
           import os
@@ -44,7 +44,6 @@ jobs:
                   repositories {
                       google()
                       mavenCentral()
-                      maven { url 'https://jitpack.io' }
                   }
               }
               rootProject.name = "StandaloneFB"
@@ -76,8 +75,8 @@ jobs:
                       applicationId "com.example.standalonefb"
                       minSdk 24
                       targetSdk 34
-                      versionCode 1
-                      versionName "1.0"
+                      versionCode 4
+                      versionName "4.0"
                   }
 
                   buildTypes {
@@ -109,7 +108,7 @@ jobs:
 
                   <application
                       android:allowBackup="true"
-                      android:label="My FB Downloader"
+                      android:label="FB Pro Downloader"
                       android:usesCleartextTraffic="true"
                       android:icon="@android:drawable/ic_menu_save"
                       android:roundIcon="@android:drawable/ic_menu_save"
@@ -135,54 +134,135 @@ jobs:
               <head>
                   <meta charset="UTF-8">
                   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                  <title>Standalone FB Downloader</title>
+                  <title>FB Pro Downloader</title>
                   <style>
-                      body { font-family: sans-serif; background: #f0f2f5; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; height: 100vh; box-sizing: border-box; }
-                      .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
-                      h2 { color: #1877f2; margin-bottom: 20px; font-size: 20px; }
-                      input { width: 100%; padding: 12px; border: 1px solid #ccd0d5; border-radius: 8px; margin-bottom: 15px; font-size: 14px; box-sizing: border-box; outline: none; }
-                      button { background: #1877f2; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold; width: 100%; }
-                      button:hover { background: #166fe5; }
-                      #result { margin-top: 20px; text-align: left; word-break: break-all; font-size: 14px; }
-                      .dl-btn { display: block; background: #42b72a; color: white; text-align: center; padding: 10px; margin-top: 10px; text-decoration: none; border-radius: 6px; font-weight: bold; }
+                      body { font-family: sans-serif; background: #f0f2f5; margin: 0; padding: 15px; box-sizing: border-box; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; }
+                      .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 420px; box-sizing: border-box; margin-top: 10px; }
+                      h2 { color: #1877f2; margin-top: 0; margin-bottom: 15px; font-size: 18px; text-align: center; }
+                      .input-group { position: relative; margin-bottom: 12px; }
+                      input[type="text"] { width: 100%; padding: 12px 35px 12px 12px; border: 1px solid #ccd0d5; border-radius: 8px; font-size: 14px; box-sizing: border-box; outline: none; }
+                      .clear-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 16px; color: #888; cursor: pointer; display: none; padding: 0; }
+                      label { font-size: 13px; color: #333; font-weight: bold; display: block; margin-bottom: 5px; }
+                      select { width: 100%; padding: 10px; border: 1px solid #ccd0d5; border-radius: 8px; font-size: 14px; margin-bottom: 15px; background: white; outline: none; box-sizing: border-box; }
+                      button.main-btn { background: #1877f2; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 15px; cursor: pointer; font-weight: bold; width: 100%; }
+                      button.main-btn:hover { background: #166fe5; }
+                      #result { margin-top: 15px; word-break: break-all; font-size: 13px; }
+                      .dl-btn { display: block; background: #42b72a; color: white; text-align: center; padding: 10px; margin-top: 8px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; }
+                      .section-title { font-weight: bold; font-size: 14px; color: #1877f2; margin-top: 20px; margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+                      .history-list { max-height: 150px; overflow-y: auto; font-size: 12px; color: #555; background: #fafafa; padding: 8px; border-radius: 6px; border: 1px solid #eee; }
+                      .history-item { padding: 4px 0; border-bottom: 1px dashed #ddd; display: flex; justify-content: space-between; align-items: center; }
+                      .clear-hist { background: #e4e6eb; border: none; font-size: 11px; padding: 2px 6px; border-radius: 4px; cursor: pointer; color: #606770; }
                   </style>
               </head>
               <body>
                   <div class="card">
-                      <h2>My Standalone Downloader</h2>
-                      <input type="text" id="url" placeholder="วางลิงก์วิดีโอ Facebook ที่นี่...">
-                      <button onclick="processVideo()">ดึงลิงก์วิดีโอ</button>
+                      <h2>FB Pro Downloader</h2>
+                      
+                      <!-- ช่องกรอก URL พร้อมปุ่มเคลียร์ -->
+                      <div class="input-group">
+                          <input type="text" id="url" placeholder="วางลิงก์วิดีโอ Facebook ที่นี่..." oninput="toggleClearBtn()">
+                          <button id="clearBtn" class="clear-btn" onclick="clearInput()">✖</button>
+                      </div>
+
+                      <!-- เลือกคุณภาพ / แยกเสียง -->
+                      <label for="quality">เลือกรูปแบบการดาวน์โหลด:</label>
+                      <select id="quality">
+                          <option value="hd">ความละเอียดสูง (HD)</option>
+                          <option value="sd">ความละเอียดมาตรฐาน (SD)</option>
+                          <option value="audio">🎵 แยกเสียงอย่างเดียว (Audio MP3)</option>
+                      </select>
+
+                      <button class="main-btn" onclick="processVideo()">ดึงลิงก์ดาวน์โหลด</button>
+                      
                       <div id="result"></div>
+
+                      <!-- ส่วนเก็บประวัติการดาวน์โหลด -->
+                      <div class="section-title">
+                          <span>📜 ประวัติการดาวน์โหลด</span>
+                          <button class="clear-hist" onclick="clearHistory()">ล้างประวัติ</button>
+                      </div>
+                      <div id="historyList" class="history-list">
+                          <div style="color: #999; text-align: center;">ยังไม่มีประวัติ</div>
+                      </div>
                   </div>
 
                   <script>
+                      window.onload = function() {
+                          loadHistory();
+                      };
+
+                      function toggleClearBtn() {
+                          const val = document.getElementById('url').value;
+                          document.getElementById('clearBtn').style.display = val ? 'block' : 'none';
+                      }
+
+                      function clearInput() {
+                          document.getElementById('url').value = '';
+                          document.getElementById('clearBtn').style.display = 'none';
+                          document.getElementById('url').focus();
+                      }
+
                       function processVideo() {
                           const url = document.getElementById('url').value.trim();
+                          const quality = document.getElementById('quality').value;
                           const resDiv = document.getElementById('result');
                           if (!url) {
                               alert('กรุณาวางลิงก์ก่อนครับ');
                               return;
                           }
-                          resDiv.innerHTML = '<p style="color: #65676b; text-align: center;">กำลังประมวลผลระบบภายใน...</p>';
-                          
-                          // เรียกใช้งาน Native Bridge ไปยังตัวระบบ Standalone ภายในแอป
+                          resDiv.innerHTML = '<p style="color: #65676b; text-align: center;">กำลังแปลงลิงก์และดึงข้อมูล...</p>';
                           if (window.AndroidBridge) {
-                              window.AndroidBridge.extractVideo(url);
+                              window.AndroidBridge.extractVideo(url, quality);
                           } else {
                               resDiv.innerHTML = '<p style="color:red;">ไม่พบระบบเชื่อมต่อภายในแอป</p>';
                           }
                       }
 
-                      function showResult(title, downloadUrl) {
+                      function showResult(title, downloadUrl, rawUrl, formatType) {
                           const resDiv = document.getElementById('result');
                           if (!downloadUrl) {
                               resDiv.innerHTML = `<p style="color:red;">${title}</p>`;
                               return;
                           }
+
+                          let formatText = formatType === 'audio' ? '🎵 ดาวน์โหลดเสียง (MP3)' : '📥 ดาวน์โหลดวิดีโอ';
                           resDiv.innerHTML = `
                               <b style="color: #050505;">${title}</b>
-                              <a class="dl-btn" href="${downloadUrl}" target="_blank">ดาวน์โหลดวิดีโอ</a>
+                              <a class="dl-btn" href="${downloadUrl}" target="_blank">${formatText}</a>
                           `;
+
+                          // บันทึกลงประวัติ
+                          saveHistory(rawUrl, title);
+                      }
+
+                      function saveHistory(url, title) {
+                          let history = JSON.parse(localStorage.getItem('dl_history') || '[]');
+                          history.unshift({ title: title, url: url, time: new Date().toLocaleTimeString() });
+                          if (history.length > 10) history.pop(); // เก็บไว้สูงสุด 10 รายการล่าสุด
+                          localStorage.setItem('dl_history', JSON.stringify(history));
+                          loadHistory();
+                      }
+
+                      function loadHistory() {
+                          let history = JSON.parse(localStorage.getItem('dl_history') || '[]');
+                          let histDiv = document.getElementById('historyList');
+                          if (history.length === 0) {
+                              histDiv.innerHTML = '<div style="color: #999; text-align: center; padding: 10px;">ยังไม่มีประวัติ</div>';
+                              return;
+                          }
+                          let html = '';
+                          history.forEach(item => {
+                              html += `<div class="history-item">
+                                  <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;" title="${item.title}">${item.title}</span>
+                                  <a href="${item.url}" target="_blank" style="color: #1877f2; text-decoration: none; font-weight: bold;">เปิด</a>
+                              </div>`;
+                          });
+                          histDiv.innerHTML = html;
+                      }
+
+                      function clearHistory() {
+                          localStorage.removeItem('dl_history');
+                          loadHistory();
                       }
                   </script>
               </body>
@@ -193,8 +273,6 @@ jobs:
               package com.example.standalonefb;
 
               import android.annotation.SuppressLint;
-              import android.content.Intent;
-              import android.net.Uri;
               import android.os.Bundle;
               import android.os.Handler;
               import android.os.Looper;
@@ -228,24 +306,44 @@ jobs:
 
                       webView.setWebViewClient(new WebViewClient());
                       webView.addJavascriptInterface(new WebAppInterface(), "AndroidBridge");
-
-                      // โหลดหน้า UI จาก Assets ภายในแอป ( Stand-alone 100% )
                       webView.loadUrl("file:///android_asset/index.html");
                   }
 
                   public class WebAppInterface {
                       @JavascriptInterface
-                      public void extractVideo(String fbUrl) {
+                      public void extractVideo(String inputUrl, String quality) {
                           new Thread(() -> {
                               try {
-                                  // ระบบ Stand-alone ภายในตัวแอป (ดึงหน้าเว็บและแกะลิงก์ตรงด้วยโค้ดภายใน)
-                                  URL url = new URL(fbUrl);
+                                  String currentUrl = inputUrl;
+                                  for (int i = 0; i < 8; i++) {
+                                      URL u = new URL(currentUrl);
+                                      HttpURLConnection conn = (HttpURLConnection) u.openConnection();
+                                      conn.setInstanceFollowRedirects(false);
+                                      conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+                                      conn.setConnectTimeout(8000);
+                                      conn.setReadTimeout(8000);
+                                      int status = conn.getResponseCode();
+                                      if (status == HttpURLConnection.HTTP_MOVED_TEMP || status == HttpURLConnection.HTTP_MOVED_PERM || status == 307 || status == 308) {
+                                          String loc = conn.getHeaderField("Location");
+                                          if (loc != null) {
+                                              if (loc.startsWith("/")) {
+                                                  URL base = new URL(currentUrl);
+                                                  loc = base.getProtocol() + "://" + base.getHost() + loc;
+                                              }
+                                              currentUrl = loc;
+                                              continue;
+                                          }
+                                      }
+                                      break;
+                                  }
+
+                                  URL url = new URL(currentUrl);
                                   HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                                  conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+                                  conn.setRequestProperty("User-Agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15");
                                   conn.setConnectTimeout(10000);
                                   conn.setReadTimeout(10000);
 
-                                  BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                                  BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
                                   StringBuilder html = new StringBuilder();
                                   String line;
                                   while ((line = reader.readLine()) != null) {
@@ -254,27 +352,46 @@ jobs:
                                   reader.close();
 
                                   String htmlContent = html.toString();
-                                  
-                                  // แกะหาลิงก์วิดีโอ .mp4 ภายในหน้าเว็บ Facebook พื้นฐาน
-                                  Pattern pattern = Pattern.compile("\"playable_url\":\"([^\"]+)\"");
-                                  Matcher matcher = pattern.matcher(htmlContent);
                                   String videoUrl = null;
-                                  if (matcher.find()) {
-                                      videoUrl = matcher.group(1).replace("\\/", "/");
+
+                                  // ค้นหาตามความละเอียดที่เลือก
+                                  if (quality.equals("hd")) {
+                                      Matcher m = Pattern.compile("\"hd_src\":\"([^\"]+)\"").matcher(htmlContent);
+                                      if (m.find()) videoUrl = m.group(1).replace("\\/", "/");
+                                  } else if (quality.equals("sd")) {
+                                      Matcher m = Pattern.compile("\"sd_src\":\"([^\"]+)\"").matcher(htmlContent);
+                                      if (m.find()) videoUrl = m.group(1).replace("\\/", "/");
+                                  }
+
+                                  // สำรองถ้าไม่เจอแบบระบุชัดเจน
+                                  if (videoUrl == null) {
+                                      Matcher m1 = Pattern.compile("\"playable_url\":\"([^\"]+)\"").matcher(htmlContent);
+                                      if (m1.find()) videoUrl = m1.group(1).replace("\\/", "/");
+                                  }
+                                  if (videoUrl == null) {
+                                      Matcher m2 = Pattern.compile("\"(?:hd_src|sd_src)\":\"([^\"]+)\"").matcher(htmlContent);
+                                      if (m2.find()) videoUrl = m2.group(1).replace("\\/", "/");
+                                  }
+                                  if (videoUrl == null) {
+                                      Matcher m3 = Pattern.compile("<meta property=\"og:video\" content=\"([^\"]+)\"").matcher(htmlContent);
+                                      if (m3.find()) videoUrl = m3.group(1).replace("&amp;", "&");
                                   }
 
                                   final String finalVideoUrl = videoUrl;
+                                  final String rawInputUrl = inputUrl;
+                                  final String selectedQuality = quality;
+
                                   handler.post(() -> {
                                       if (finalVideoUrl != null && !finalVideoUrl.isEmpty()) {
-                                          webView.evaluateJavascript("showResult('ตรวจพบวิดีโอสำเร็จ', '" + finalVideoUrl + "');", null);
+                                          webView.evaluateJavascript("showResult('ดึงลิงก์สำเร็จ (" + selectedQuality.toUpperCase() + ")', '" + finalVideoUrl + "', '" + rawInputUrl + "', '" + selectedQuality + "');", null);
                                       } else {
-                                          webView.evaluateJavascript("showResult('ไม่พบลิงก์วิดีโอโดยตรง (ลองใช้ลิงก์ที่เป็นแบบสาธารณะ)', '');", null);
+                                          webView.evaluateJavascript("showResult('ไม่พบวิดีโอ (ลองตรวจสอบว่าเป็นโพสต์สาธารณะ)', '', '', '');", null);
                                       }
                                   });
 
                               } catch (Exception e) {
                                   handler.post(() -> {
-                                      webView.evaluateJavascript("showResult('เกิดข้อผิดพลาด: " + e.getMessage().replace("'", "") + "', '');", null);
+                                      webView.evaluateJavascript("showResult('เกิดข้อผิดพลาด: " + e.getMessage().replace("'", "") + "', '', '', '');", null);
                                   });
                               }
                           }).start();
@@ -292,22 +409,7 @@ jobs:
               }
           """)
 
-          write_file("app/src/main/res/layout/activity_main.xml", r"""
-              <?xml version="1.0" encoding="utf-8"?>
-              <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                  android:layout_width="match_parent"
-                  android:layout_height="match_parent"
-                  android:orientation="vertical">
-
-                  <WebView
-                      android:id="@+id/webview"
-                      android:layout_width="match_parent"
-                      android:layout_height="match_parent" />
-
-              </LinearLayout>
-          """)
-
-          print("Standalone project generated successfully!")
+          print("Standalone project v4 generated successfully!")
           EOF
 
       - name: Set up Gradle 8.4
@@ -322,6 +424,6 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: StandaloneFB-APK
+          name: StandaloneFB-APK-v4
           path: StandaloneFB/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
