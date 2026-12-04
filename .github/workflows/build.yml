@@ -1,4 +1,4 @@
-name: Build Standalone FB Downloader APK v4
+name: Build Standalone FB Downloader APK v4.1
 
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Standalone Project v4
+      - name: Generate Standalone Project v4.1
         run: |
           python3 - << 'EOF'
           import os
@@ -75,8 +75,8 @@ jobs:
                       applicationId "com.example.standalonefb"
                       minSdk 24
                       targetSdk 34
-                      versionCode 4
-                      versionName "4.0"
+                      versionCode 5
+                      versionName "4.1"
                   }
 
                   buildTypes {
@@ -128,6 +128,21 @@ jobs:
               </manifest>
           """)
 
+          write_file("app/src/main/res/layout/activity_main.xml", r"""
+              <?xml version="1.0" encoding="utf-8"?>
+              <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:orientation="vertical">
+
+                  <WebView
+                      android:id="@+id/webview"
+                      android:layout_width="match_parent"
+                      android:layout_height="match_parent" />
+
+              </LinearLayout>
+          """)
+
           write_file("app/src/main/assets/index.html", r"""
               <!DOCTYPE html>
               <html lang="th">
@@ -158,13 +173,11 @@ jobs:
                   <div class="card">
                       <h2>FB Pro Downloader</h2>
                       
-                      <!-- ช่องกรอก URL พร้อมปุ่มเคลียร์ -->
                       <div class="input-group">
                           <input type="text" id="url" placeholder="วางลิงก์วิดีโอ Facebook ที่นี่..." oninput="toggleClearBtn()">
                           <button id="clearBtn" class="clear-btn" onclick="clearInput()">✖</button>
                       </div>
 
-                      <!-- เลือกคุณภาพ / แยกเสียง -->
                       <label for="quality">เลือกรูปแบบการดาวน์โหลด:</label>
                       <select id="quality">
                           <option value="hd">ความละเอียดสูง (HD)</option>
@@ -176,7 +189,6 @@ jobs:
                       
                       <div id="result"></div>
 
-                      <!-- ส่วนเก็บประวัติการดาวน์โหลด -->
                       <div class="section-title">
                           <span>📜 ประวัติการดาวน์โหลด</span>
                           <button class="clear-hist" onclick="clearHistory()">ล้างประวัติ</button>
@@ -230,15 +242,13 @@ jobs:
                               <b style="color: #050505;">${title}</b>
                               <a class="dl-btn" href="${downloadUrl}" target="_blank">${formatText}</a>
                           `;
-
-                          // บันทึกลงประวัติ
                           saveHistory(rawUrl, title);
                       }
 
                       function saveHistory(url, title) {
                           let history = JSON.parse(localStorage.getItem('dl_history') || '[]');
                           history.unshift({ title: title, url: url, time: new Date().toLocaleTimeString() });
-                          if (history.length > 10) history.pop(); // เก็บไว้สูงสุด 10 รายการล่าสุด
+                          if (history.length > 10) history.pop();
                           localStorage.setItem('dl_history', JSON.stringify(history));
                           loadHistory();
                       }
@@ -354,7 +364,6 @@ jobs:
                                   String htmlContent = html.toString();
                                   String videoUrl = null;
 
-                                  // ค้นหาตามความละเอียดที่เลือก
                                   if (quality.equals("hd")) {
                                       Matcher m = Pattern.compile("\"hd_src\":\"([^\"]+)\"").matcher(htmlContent);
                                       if (m.find()) videoUrl = m.group(1).replace("\\/", "/");
@@ -363,7 +372,6 @@ jobs:
                                       if (m.find()) videoUrl = m.group(1).replace("\\/", "/");
                                   }
 
-                                  // สำรองถ้าไม่เจอแบบระบุชัดเจน
                                   if (videoUrl == null) {
                                       Matcher m1 = Pattern.compile("\"playable_url\":\"([^\"]+)\"").matcher(htmlContent);
                                       if (m1.find()) videoUrl = m1.group(1).replace("\\/", "/");
@@ -409,7 +417,7 @@ jobs:
               }
           """)
 
-          print("Standalone project v4 generated successfully!")
+          print("Standalone project v4.1 generated successfully!")
           EOF
 
       - name: Set up Gradle 8.4
@@ -424,6 +432,6 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: StandaloneFB-APK-v4
+          name: StandaloneFB-APK-v4.1
           path: StandaloneFB/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
