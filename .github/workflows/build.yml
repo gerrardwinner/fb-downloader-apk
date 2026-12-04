@@ -1,4 +1,4 @@
-name: Build Standalone FB Downloader APK v4.1
+name: Build Standalone FB Downloader APK v4.2
 
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Standalone Project v4.1
+      - name: Generate Standalone Project v4.2
         run: |
           python3 - << 'EOF'
           import os
@@ -75,8 +75,8 @@ jobs:
                       applicationId "com.example.standalonefb"
                       minSdk 24
                       targetSdk 34
-                      versionCode 5
-                      versionName "4.1"
+                      versionCode 6
+                      versionName "4.2"
                   }
 
                   buildTypes {
@@ -126,21 +126,6 @@ jobs:
 
                   </application>
               </manifest>
-          """)
-
-          write_file("app/src/main/res/layout/activity_main.xml", r"""
-              <?xml version="1.0" encoding="utf-8"?>
-              <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                  android:layout_width="match_parent"
-                  android:layout_height="match_parent"
-                  android:orientation="vertical">
-
-                  <WebView
-                      android:id="@+id/webview"
-                      android:layout_width="match_parent"
-                      android:layout_height="match_parent" />
-
-              </LinearLayout>
           """)
 
           write_file("app/src/main/assets/index.html", r"""
@@ -237,10 +222,12 @@ jobs:
                               return;
                           }
 
-                          let formatText = formatType === 'audio' ? '🎵 ดาวน์โหลดเสียง (MP3)' : '📥 ดาวน์โหลดวิดีโอ';
+                          let formatText = formatType === 'audio' ? '🎵 ดาวน์โหลดเสียง (MP3)' : '📥 ดาวน์โหลดวิดีโอลงเครื่อง';
+                          
+                          // เพิ่ม attribute download เพื่อบังคับบันทึกลงเครื่องแทนการเปิดเล่นเพลย์
                           resDiv.innerHTML = `
                               <b style="color: #050505;">${title}</b>
-                              <a class="dl-btn" href="${downloadUrl}" target="_blank">${formatText}</a>
+                              <a class="dl-btn" href="${downloadUrl}" download="facebook_video.mp4" target="_blank">${formatText}</a>
                           `;
                           saveHistory(rawUrl, title);
                       }
@@ -286,18 +273,14 @@ jobs:
               import android.os.Bundle;
               import android.os.Handler;
               import android.os.Looper;
+              import android.webkit.DownloadListener;
               import android.webkit.JavascriptInterface;
               import android.webkit.WebSettings;
               import android.webkit.WebView;
               import android.webkit.WebViewClient;
               import androidx.appcompat.app.AppCompatActivity;
-
-              import java.io.BufferedReader;
-              import java.io.InputStreamReader;
-              import java.net.HttpURLConnection;
-              import java.net.URL;
-              import java.util.regex.Matcher;
-              import java.util.regex.Pattern;
+              import android.content.Intent;
+              import android.net.Uri;
 
               public class MainActivity extends AppCompatActivity {
                   private WebView webView;
@@ -315,6 +298,19 @@ jobs:
                       settings.setDomStorageEnabled(true);
 
                       webView.setWebViewClient(new WebViewClient());
+                      
+                      // ดักจับการดาวน์โหลดไฟล์ใน WebView เพื่อส่งต่อให้ระบบจัดการดาวน์โหลดของ Android บันทึกลงเครื่อง
+                      webView.setDownloadListener(new DownloadListener() {
+                          @Override
+                          public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+                              try {
+                                  Intent intent = new Intent(Intent.ACTION_VIEW);
+                                  intent.setData(Uri.parse(url));
+                                  startActivity(intent);
+                              } catch (Exception ignored) {}
+                          }
+                      });
+
                       webView.addJavascriptInterface(new WebAppInterface(), "AndroidBridge");
                       webView.loadUrl("file:///android_asset/index.html");
                   }
@@ -417,7 +413,7 @@ jobs:
               }
           """)
 
-          print("Standalone project v4.1 generated successfully!")
+          print("Standalone project v4.2 generated successfully!")
           EOF
 
       - name: Set up Gradle 8.4
@@ -432,6 +428,6 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: StandaloneFB-APK-v4.1
+          name: StandaloneFB-APK-v4.2
           path: StandaloneFB/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
