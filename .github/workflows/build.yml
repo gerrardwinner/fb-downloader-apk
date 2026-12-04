@@ -1,0 +1,277 @@
+name: Build Facebook Downloader APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Generate FB Downloader Android Project
+        run: |
+          python3 - << 'EOF'
+          import os
+          import textwrap
+
+          def write_file(path, content):
+              full_path = os.path.join("FBDownloader", path)
+              os.makedirs(os.path.dirname(full_path), exist_ok=True)
+              clean_content = textwrap.dedent(content).lstrip() + "\n"
+              with open(full_path, "w", encoding="utf-8") as f:
+                  f.write(clean_content)
+
+          write_file("settings.gradle", r"""
+              pluginManagement {
+                  repositories {
+                      google()
+                      mavenCentral()
+                      gradlePluginPortal()
+                  }
+              }
+              dependencyResolutionManagement {
+                  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+                  repositories {
+                      google()
+                      mavenCentral()
+                  }
+              }
+              rootProject.name = "FBDownloader"
+              include ':app'
+          """)
+
+          write_file("build.gradle", r"""
+              plugins {
+                  id 'com.android.application' version '8.1.4' apply false
+              }
+          """)
+
+          write_file("gradle.properties", r"""
+              org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+              android.useAndroidX=true
+              android.nonTransitiveRClass=true
+          """)
+
+          write_file("app/build.gradle", r"""
+              plugins {
+                  id 'com.android.application'
+              }
+
+              android {
+                  namespace 'com.example.fbdownloader'
+                  compileSdk 34
+
+                  defaultConfig {
+                      applicationId "com.example.fbdownloader"
+                      minSdk 24
+                      targetSdk 34
+                      versionCode 1
+                      versionName "1.0"
+                  }
+
+                  buildTypes {
+                      debug { }
+                      release {
+                          minifyEnabled false
+                      }
+                  }
+
+                  compileOptions {
+                      sourceCompatibility JavaVersion.VERSION_17
+                      targetCompatibility JavaVersion.VERSION_17
+                  }
+              }
+
+              dependencies {
+                  implementation 'androidx.appcompat:appcompat:1.6.1'
+                  implementation 'com.google.android.material:material:1.11.0'
+              }
+          """)
+
+          write_file("app/src/main/AndroidManifest.xml", r"""
+              <?xml version="1.0" encoding="utf-8"?>
+              <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+                  <uses-permission android:name="android.permission.INTERNET" />
+                  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+                  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+
+                  <application
+                      android:allowBackup="true"
+                      android:label="FB Downloader"
+                      android:usesCleartextTraffic="true"
+                      android:icon="@android:drawable/ic_menu_save"
+                      android:roundIcon="@android:drawable/ic_menu_save"
+                      android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
+
+                      <activity
+                          android:name=".MainActivity"
+                          android:exported="true"
+                          android:screenOrientation="portrait">
+                          <intent-filter>
+                              <action android:name="android.intent.action.MAIN" />
+                              <category android:name="android.intent.category.LAUNCHER" />
+                          </intent-filter>
+                      </activity>
+
+                  </application>
+              </manifest>
+          """)
+
+          write_file("app/src/main/res/layout/activity_main.xml", r"""
+              <?xml version="1.0" encoding="utf-8"?>
+              <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:orientation="vertical"
+                  android:background="#F0F2F5"
+                  android:padding="20dp"
+                  android:gravity="center_horizontal">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="📥 Facebook Downloader"
+                      android:textSize="22sp"
+                      android:textStyle="bold"
+                      android:textColor="#1877F2"
+                      android:layout_marginTop="40dp"
+                      android:layout_marginBottom="24dp" />
+
+                  <EditText
+                      android:id="@+id/et_url"
+                      android:layout_width="match_parent"
+                      android:layout_height="50dp"
+                      android:hint="วางลิงก์วิดีโอ Facebook ที่นี่..."
+                      android:inputType="textUri"
+                      android:background="@android:drawable/editbox_background_normal"
+                      android:padding="12dp"
+                      android:textSize="14sp"
+                      android:layout_marginBottom="16dp" />
+
+                  <Button
+                      android:id="@+id/btn_download"
+                      android:layout_width="match_parent"
+                      android:layout_height="50dp"
+                      android:text="เปิดหน้าดาวน์โหลด"
+                      android:textSize="16sp"
+                      android:textStyle="bold"
+                      android:backgroundTint="#1877F2"
+                      android:textColor="#FFFFFF" />
+
+                  <WebView
+                      android:id="@+id/webview"
+                      android:layout_width="match_parent"
+                      android:layout_height="0dp"
+                      android:layout_weight="1"
+                      android:layout_marginTop="20dp"
+                      android:visibility="gone" />
+
+              </LinearLayout>
+          """)
+
+          write_file("app/src/main/java/com/example/fbdownloader/MainActivity.java", r"""
+              package com.example.fbdownloader;
+
+              import android.os.Bundle;
+              import android.view.View;
+              import android.webkit.DownloadListener;
+              import android.webkit.WebSettings;
+              import android.webkit.WebView;
+              import android.webkit.WebViewClient;
+              import android.widget.Button;
+              import android.widget.EditText;
+              import android.widget.Toast;
+              import androidx.appcompat.app.AppCompatActivity;
+              import java.net.URLEncoder;
+
+              public class MainActivity extends AppCompatActivity {
+                  private EditText etUrl;
+                  private Button btnDownload;
+                  private WebView webView;
+
+                  @Override
+                  protected void onCreate(Bundle savedInstanceState) {
+                      super.onCreate(savedInstanceState);
+                      setContentView(R.layout.activity_main);
+
+                      etUrl = findViewById(R.id.et_url);
+                      btnDownload = findViewById(R.id.btn_download);
+                      webView = findViewById(R.id.webview);
+
+                      WebSettings settings = webView.getSettings();
+                      settings.setJavaScriptEnabled(true);
+                      settings.setDomStorageEnabled(true);
+                      settings.setLoadsImagesAutomatically(true);
+
+                      webView.setWebViewClient(new WebViewClient());
+                      webView.setDownloadListener(new DownloadListener() {
+                          @Override
+                          public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+                              // เปิดลิงก์ดาวน์โหลดตรงผ่านระบบจัดการดาวน์โหลดของเครื่อง
+                              android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+                              i.setData(android.net.Uri.parse(url));
+                              startActivity(i);
+                          }
+                      });
+
+                      btnDownload.setOnClickListener(v -> {
+                          String url = etUrl.getText().toString().trim();
+                          if (url.isEmpty()) {
+                              Toast.makeText(this, "กรุณาวางลิงก์วิดีโอก่อนครับ", Toast.LENGTH_SHORT).show();
+                              return;
+                          }
+
+                          try {
+                              String encodedUrl = URLEncoder.encode(url, "UTF-8");
+                              String targetUrl = "https://fdown.net/download.php?url=" + encodedUrl;
+                              
+                              webView.setVisibility(View.VISIBLE);
+                              webView.loadUrl(targetUrl);
+                          } catch (Exception e) {
+                              Toast.makeText(this, "เกิดข้อผิดพลาดในการเข้ารหัสลิงก์", Toast.LENGTH_SHORT).show();
+                          }
+                      });
+                  }
+
+                  @Override
+                  public void onBackPressed() {
+                      if (webView.getVisibility() == View.VISIBLE && webView.canGoBack()) {
+                          webView.goBack();
+                      } else if (webView.getVisibility() == View.VISIBLE) {
+                          webView.setVisibility(View.GONE);
+                      } else {
+                          super.onBackPressed();
+                      }
+                  }
+              }
+          """)
+
+          print("FB Downloader project generated successfully!")
+          EOF
+
+      - name: Set up Gradle 8.4
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.4'
+
+      - name: Build Debug APK
+        working-directory: ./FBDownloader
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FBDownloader-APK
+          path: FBDownloader/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
